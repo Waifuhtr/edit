@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stardew Pixel Template Editor</title>
+<style>
+  :root{
+    --bg:#1e1e1e;
+    --panel:#2d2d2d;
+    --panel-alt:#262626;
+    --panel-raised:#343434;
+    --border:#3d3d3d;
+    --border-light:#4c4c4c;
+    --text:#e9e6df;
+    --text-dim:#a3a099;
+    --text-faint:#77746e;
+    --accent:#e0a63c;
+    --accent-hover:#efb951;
+    --accent-ink:#241a05;
+    --accent-2:#5f9470;
+    --danger:#c9564f;
+    --danger-hover:#dd6a63;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; margin:0; }
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    font-size:13px;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{ font-family:inherit; }
+  input, select{ font-family:inherit; }
+
+  /* ---------- layout shell ---------- */
+  #app{ display:flex; flex-direction:column; height:100vh; min-width:1024px; }
+
+  /* ---------- top bar ---------- */
+  #topbar{
+    display:flex; align-items:center; gap:14px;
+    padding:8px 14px;
+    background:var(--panel);
+    border-bottom:1px solid var(--border);
+    flex-wrap:wrap;
+    row-gap:6px;
+  }
+  .brand{ display:flex; align-items:center; gap:8px; margin-right:8px; }
+  .brand-title{ font-weight:700; font-size:13px; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; }
+  .brand-title small{ display:block; font-size:9px; font-weight:500; letter-spacing:.08em; color:var(--text-faint); text-transform:none; margin-top:1px; }
+  .topbar-divider{ width:1px; align-self:stretch; background:var(--border); margin:0 2px; }
+  .topbar-group{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+
+  .btn{
+    background:var(--panel-raised);
+    border:1px solid var(--border-light);
+    color:var(--text);
+    padding:6px 10px;
+    border-radius:5px;
+    cursor:pointer;
+    font-size:12px;
+    display:inline-flex; align-items:center; gap:6px;
+    line-height:1.1;
+    white-space:nowrap;
+    transition:background .12s, border-color .12s;
+  }
+  .btn:hover{ background:#3c3c3c; border-color:#5a5a5a; }
+  .btn:active{ transform:translateY(1px); }
+  .btn.primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:700; }
+  .btn.primary:hover{ background:var(--accent-hover); }
+  .btn.danger{ background:transparent; border-color:var(--danger); color:var(--danger); }
+  .btn.danger:hover{ background:var(--danger); color:#fff; }
+  .btn.small{ padding:4px 8px; font-size:11px; border-radius:4px; }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+  .btn kbd{
+    font-family:var(--mono); font-size:9px; opacity:.7;
+    background:rgba(0,0,0,.35); border-radius:3px; padding:1px 4px;
+  }
+
+  select.btn{ appearance:none; -webkit-appearance:none; padding-right:22px;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%23a3a099'/></svg>");
+    background-repeat:no-repeat; background-position:right 8px center;
+  }
+
+  .toggle{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 10px; border-radius:5px; border:1px solid var(--border-light);
+    background:var(--panel-raised); cursor:pointer; font-size:12px; user-select:none;
+  }
+  .toggle input{ display:none; }
+  .toggle .dot{ width:9px; height:9px; border-radius:2px; background:#555; flex:none; }
+  .toggle input:checked + .dot{ background:var(--accent); box-shadow:0 0 0 2px rgba(224,166,60,.25); }
+  .toggle.active{ border-color:var(--accent); }
+
+  /* ---------- main split ---------- */
+  #main{ flex:1; display:flex; min-height:0; }
+
+  aside{
+    background:var(--panel);
+    border-right:1px solid var(--border);
+    width:252px; flex:none;
+    overflow-y:auto;
+    padding:12px;
+  }
+  #right-sidebar{ border-right:none; border-left:1px solid var(--border); }
+
+  .section{ margin-bottom:16px; }
+  .section-title{
+    font-size:10px; font-weight:700; letter-spacing:.09em; text-transform:uppercase;
+    color:var(--text-faint); margin-bottom:8px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .section-body{ background:var(--panel-alt); border:1px solid var(--border); border-radius:7px; padding:10px; }
+  .hint{ font-size:11px; color:var(--text-faint); line-height:1.5; margin-top:6px; }
+
+  /* tools */
+  .tool-row{ display:flex; gap:6px; }
+  .tool-btn{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;
+    padding:8px 4px; border-radius:6px; border:1px solid var(--border-light);
+    background:var(--panel-raised); color:var(--text-dim); cursor:pointer; font-size:10px;
+  }
+  .tool-btn svg{ width:16px; height:16px; stroke:currentColor; }
+  .tool-btn.active{ background:rgba(224,166,60,.14); border-color:var(--accent); color:var(--accent); }
+  .tool-btn .key{ font-family:var(--mono); font-size:9px; opacity:.65; }
+
+  /* palette */
+  .palette-list{ display:flex; flex-direction:column; gap:4px; max-height:420px; overflow-y:auto; padding-right:2px; }
+  .palette-row{
+    display:flex; align-items:center; gap:6px;
+    padding:5px 6px; border-radius:6px; border:1px solid transparent;
+    background:var(--panel-raised);
+    cursor:pointer;
+  }
+  .palette-row.active{ border-color:var(--accent); background:rgba(224,166,60,.1); }
+  .palette-id{ font-family:var(--mono); font-size:10px; color:var(--text-faint); width:16px; text-align:right; flex:none; }
+  .swatch{
+    width:20px; height:20px; border-radius:4px; border:1px solid rgba(255,255,255,.15); flex:none; padding:0; cursor:pointer;
+    background:none;
+  }
+  .swatch.eraser{
+    background-image:
+      linear-gradient(45deg, #555 25%, transparent 25%), linear-gradient(-45deg, #555 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #555 75%), linear-gradient(-45deg, transparent 75%, #555 75%);
+    background-size:8px 8px; background-position:0 0, 0 4px, 4px -4px, -4px 0px; background-color:#2a2a2a;
+  }
+  .palette-name{
+    flex:1; min-width:0; background:transparent; border:none; color:var(--text); font-size:11px;
+    padding:2px 3px; border-radius:3px;
+  }
+  .palette-name:focus{ background:var(--panel-alt); outline:1px solid var(--border-light); }
+  .palette-hex{
+    width:62px; flex:none; background:var(--panel-alt); border:1px solid var(--border); color:var(--text-dim);
+    font-family:var(--mono); font-size:10px; border-radius:4px; padding:3px 5px; text-transform:uppercase;
+  }
+  .palette-apply{
+    flex:none; border:none; background:transparent; color:var(--text-faint); cursor:pointer; padding:2px 4px; font-size:12px; border-radius:3px;
+  }
+  .palette-apply:hover{ color:var(--accent-2); background:rgba(95,148,112,.15); }
+
+  /* canvas area */
+  #canvas-area{ flex:1; display:flex; flex-direction:column; min-width:0; background:var(--bg); position:relative; }
+  #canvas-toolstrip{
+    display:flex; align-items:center; gap:10px; padding:6px 12px; background:var(--panel-alt);
+    border-bottom:1px solid var(--border); font-size:11px; color:var(--text-dim); flex-wrap:wrap;
+  }
+  #canvas-toolstrip .spacer{ flex:1; }
+  .zoom-controls{ display:flex; align-items:center; gap:6px; }
+  .zoom-controls input[type=range]{ width:110px; accent-color:var(--accent); }
+  .zoom-value{ font-family:var(--mono); font-size:11px; width:34px; text-align:right; color:var(--text-dim); }
+
+  #canvas-viewport{
+    flex:1; overflow:auto; position:relative;
+    background:
+      repeating-linear-gradient(45deg, #232323 0, #232323 1px, transparent 1px, transparent 22px);
+  }
+  #canvas-inner{ display:inline-block; padding:48px; }
+  #main-canvas{ display:block; image-rendering:pixelated; box-shadow:0 0 0 1px #000, 0 6px 24px rgba(0,0,0,.45); cursor:crosshair; }
+  #canvas-viewport.panning #main-canvas{ cursor:grabbing; }
+  #canvas-viewport.space-down #main-canvas{ cursor:grab; }
+
+  .minimap-wrap{
+    position:absolute; right:14px; bottom:14px; background:rgba(20,20,20,.88);
+    border:1px solid var(--border-light); border-radius:6px; padding:6px; backdrop-filter:blur(2px);
+  }
+  #minimap-canvas{ display:block; image-rendering:pixelated; cursor:pointer; }
+
+  /* frame manager */
+  .frame-grid{ display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .frame-thumb{
+    border:1px solid var(--border-light); border-radius:6px; padding:5px; text-align:center; cursor:pointer;
+    background:var(--panel-raised);
+  }
+  .frame-thumb.selected{ border-color:var(--accent); background:rgba(224,166,60,.1); }
+  .frame-thumb canvas{ image-rendering:pixelated; display:block; margin:0 auto 4px; background:#141414; border-radius:2px; }
+  .frame-thumb .fl{ font-size:9.5px; color:var(--text-dim); font-family:var(--mono); }
+  .frame-actions{ display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .frame-actions .btn{ flex:1; }
+  .no-frames{ font-size:11.5px; color:var(--text-faint); padding:8px 2px; line-height:1.5; }
+
+  /* info panel */
+  .info-row{ display:flex; justify-content:space-between; gap:8px; padding:3px 0; font-size:11.5px; }
+  .info-row .k{ color:var(--text-faint); }
+  .info-row .v{ font-family:var(--mono); color:var(--text); text-align:right; }
+  .cp-path{ font-family:var(--mono); font-size:11px; background:var(--panel-raised); border:1px solid var(--border-light);
+    border-radius:4px; padding:6px 8px; margin-top:6px; color:var(--accent-2); word-break:break-all; }
+
+  .warn-list{ list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:5px; }
+  .warn-list li{ font-size:11px; padding:6px 8px; border-radius:5px; line-height:1.4; }
+  .warn-list li.ok{ background:rgba(95,148,112,.14); color:#8fc79e; }
+  .warn-list li.bad{ background:rgba(201,86,79,.14); color:#e69893; }
+
+  /* toast */
+  #toast-container{ position:fixed; left:50%; bottom:22px; transform:translateX(-50%); display:flex; flex-direction:column; gap:6px; z-index:200; }
+  .toast{
+    background:#111; border:1px solid var(--border-light); color:var(--text);
+    padding:8px 14px; border-radius:6px; font-size:12px; box-shadow:0 6px 18px rgba(0,0,0,.4);
+    opacity:0; transform:translateY(6px); transition:opacity .18s, transform .18s;
+  }
+  .toast.show{ opacity:1; transform:translateY(0); }
+  .toast.err{ border-color:var(--danger); color:#f2b2ae; }
+
+  /* modal */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; z-index:300;
+  }
+  .modal-overlay.open{ display:flex; }
+  .modal{
+    background:var(--panel); border:1px solid var(--border-light); border-radius:10px; padding:18px;
+    width:360px; max-width:92vw; box-shadow:0 20px 60px rgba(0,0,0,.5);
+  }
+  .modal h3{ margin:0 0 12px; font-size:13px; letter-spacing:.03em; text-transform:uppercase; color:var(--text-dim); }
+  .modal .field-row{ display:flex; gap:10px; margin-bottom:10px; }
+  .field{ flex:1; display:flex; flex-direction:column; gap:4px; }
+  .field label{ font-size:10.5px; color:var(--text-faint); }
+  .field input, .field textarea{
+    background:var(--panel-alt); border:1px solid var(--border-light); color:var(--text);
+    border-radius:5px; padding:7px 8px; font-size:12px; font-family:var(--mono);
+  }
+  .field textarea{ font-family:var(--mono); font-size:11px; min-height:120px; resize:vertical; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
+
+  ::-webkit-scrollbar{ width:10px; height:10px; }
+  ::-webkit-scrollbar-track{ background:var(--panel-alt); }
+  ::-webkit-scrollbar-thumb{ background:#4a4a4a; border-radius:6px; }
+  ::-webkit-scrollbar-thumb:hover{ background:#5c5c5c; }
+
+  button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible{
+    outline:2px solid var(--accent); outline-offset:1px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .toast{ transition:none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= TOP BAR ================= -->
+  <div id="topbar">
+    <div class="brand">
+      <svg width="22" height="20" viewBox="0 0 22 20" shape-rendering="crispEdges" aria-hidden="true">
+        <!-- hand-built pixel heart, echoes Stardew friendship-heart iconography -->
+        <g fill="#e0a63c">
+          <rect x="2" y="0" width="6" height="2"/><rect x="14" y="0" width="6" height="2"/>
+          <rect x="0" y="2" width="22" height="6"/>
+          <rect x="2" y="8" width="18" height="4"/>
+          <rect x="4" y="12" width="14" height="2"/>
+          <rect x="6" y="14" width="10" height="2"/>
+          <rect x="8" y="16" width="6" height="2"/>
+          <rect x="10" y="18" width="2" height="2"/>
+        </g>
+      </svg>
+      <div class="brand-title">Stardew Pixel Template Editor<small>Content&nbsp;Patcher&nbsp;NPC&nbsp;mod&nbsp;asset&nbsp;tool</small></div>
+    </div>
+
+    <div class="topbar-divider"></div>
+
+    <div class="topbar-group">
+      <button class="btn" id="btn-new-sheet">New Sprite Sheet (64×128)</button>
+      <button class="btn" id="btn-new-portrait">New Portrait (64×64)</button>
+      <button class="btn" id="btn-new-portrait-sheet">New Portrait Sheet (128×192)</button>
+      <select class="btn" id="more-sizes">
+        <option value="">More sizes…</option>
+        <option value="single">16×32 — Single Frame</option>
+        <option value="large">32×32</option>
+        <option value="custom">Custom…</option>
+      </select>
+    </div>
+
+    <div class="topbar-divider"></div>
+
+    <div class="topbar-group">
+      <button class="btn" id="btn-import">Import JSON</button>
+      <button class="btn" id="btn-export-json">Export JSON</button>
+      <button class="btn primary" id="btn-export-png">Export PNG</button>
+    </div>
+
+    <div class="topbar-divider"></div>
+
+    <div class="topbar-group">
+      <label class="toggle active" id="toggle-grid-wrap">
+        <input type="checkbox" id="toggle-grid" checked><span class="dot"></span>Grid
+      </label>
+      <label class="toggle active" id="toggle-numbers-wrap">
+        <input type="checkbox" id="toggle-numbers" checked><span class="dot"></span>Numbers
+      </label>
+      <label class="toggle" id="toggle-compare-wrap">
+        <input type="checkbox" id="toggle-compare"><span class="dot"></span>Compare
+      </label>
+    </div>
+
+    <div class="topbar-group" style="margin-left:auto;">
+      <button class="btn small" id="btn-undo" title="Undo (Ctrl+Z)">↺ Undo</button>
+      <button class="btn small" id="btn-redo" title="Redo (Ctrl+Y)">↻ Redo</button>
+    </div>
+  </div>
+
+  <!-- ================= MAIN ================= -->
+  <div id="main">
+
+    <!-- ---------- LEFT SIDEBAR ---------- -->
+    <aside id="left-sidebar">
+      <div class="section">
+        <div class="section-title">Tools</div>
+        <div class="tool-row">
+          <button class="tool-btn active" data-tool="pencil" title="Pencil (P)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 21l3.5-1 11-11-2.5-2.5-11 11L3 21z"/><path d="M14.5 6.5l3 3"/></svg>
+            Pencil<span class="key">P</span>
+          </button>
+          <button class="tool-btn" data-tool="bucket" title="Bucket Fill (B)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 12l8-8 8 8-8 8-8-8z"/><path d="M14 4l6 6"/><circle cx="19" cy="17" r="2.5"/></svg>
+            Bucket<span class="key">B</span>
+          </button>
+          <button class="tool-btn" data-tool="eyedropper" title="Eyedropper (E)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M14 6l4 4"/><path d="M17 3l4 4-3 3-4-4 3-3z"/><path d="M13 7l-8 8v4h4l8-8"/></svg>
+            Dropper<span class="key">E</span>
+          </button>
+        </div>
+        <div class="hint">Hold <b>Space</b> and drag to pan. <b>Ctrl</b>+scroll to zoom.</div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Palette</div>
+        <div class="section-body">
+          <div class="palette-list" id="palette-list"></div>
+        </div>
+        <div class="hint">Click a row to paint with that color. Edit hex or name inline — canvas updates live.</div>
+      </div>
+    </aside>
+
+    <!-- ---------- CENTER CANVAS ---------- -->
+    <div id="canvas-area">
+      <div id="canvas-toolstrip">
+        <span id="active-tool-label">Tool: Pencil</span>
+        <span id="active-color-label">— Color: —</span>
+        <div class="spacer"></div>
+        <div class="zoom-controls">
+          <button class="btn small" id="zoom-out">−</button>
+          <input type="range" id="zoom-slider" min="1" max="10" step="1" value="4">
+          <span class="zoom-value" id="zoom-value">4×</span>
+          <button class="btn small" id="zoom-in">+</button>
+        </div>
+      </div>
+      <div id="canvas-viewport">
+        <div id="canvas-inner">
+          <canvas id="main-canvas"></canvas>
+        </div>
+        <div class="minimap-wrap">
+          <canvas id="minimap-canvas" width="140" height="140"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---------- RIGHT SIDEBAR ---------- -->
+    <aside id="right-sidebar">
+      <div class="section">
+        <div class="section-title">Frame Manager</div>
+        <div class="section-body" id="frame-manager-body">
+          <div class="no-frames">This canvas is a single image — no frame grid to manage.</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Export</div>
+        <div class="section-body" style="display:flex; flex-direction:column; gap:6px;">
+          <button class="btn" id="btn-export-sheet">Export Stardew Sprite Sheet</button>
+          <button class="btn" id="btn-export-json-2">Export JSON</button>
+          <button class="btn" id="btn-validate">Validate for Stardew</button>
+          <div id="validate-results"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Info</div>
+        <div class="section-body">
+          <div class="field" style="margin-bottom:8px;">
+            <label>Template name</label>
+            <input id="name-input" type="text" value="Untitled NPC" style="font-family:var(--sans);">
+          </div>
+          <div class="info-row"><span class="k">Type</span><span class="v" id="info-type">—</span></div>
+          <div class="info-row"><span class="k">Canvas size</span><span class="v" id="info-size">—</span></div>
+          <div class="info-row"><span class="k">Frame size</span><span class="v" id="info-frame">—</span></div>
+          <div class="info-row"><span class="k">Frame count</span><span class="v" id="info-framecount">—</span></div>
+          <div class="info-row"><span class="k">Colored pixels</span><span class="v" id="info-colored">—</span></div>
+          <div class="cp-path" id="cp-path">Characters/Untitled</div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<!-- ================= IMPORT MODAL ================= -->
+<div class="modal-overlay" id="import-modal">
+  <div class="modal">
+    <h3>Import Paint-by-Numbers JSON</h3>
+    <div class="field" style="margin-bottom:10px;">
+      <label>Upload .json file</label>
+      <input type="file" id="import-file" accept="application/json,.json">
+    </div>
+    <div class="field">
+      <label>…or paste JSON</label>
+      <textarea id="import-textarea" placeholder='{"metadata":{...},"pixels":[...],"palette":{...}}'></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="import-cancel">Cancel</button>
+      <button class="btn primary" id="import-confirm">Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CUSTOM SIZE MODAL ================= -->
+<div class="modal-overlay" id="custom-modal">
+  <div class="modal">
+    <h3>Custom Canvas Size</h3>
+    <div class="field-row">
+      <div class="field"><label>Width (px)</label><input type="number" id="custom-w" value="48" min="1" max="512"></div>
+      <div class="field"><label>Height (px)</label><input type="number" id="custom-h" value="96" min="1" max="512"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Frame width</label><input type="number" id="custom-fw" value="16" min="1" max="512"></div>
+      <div class="field"><label>Frame height</label><input type="number" id="custom-fh" value="32" min="1" max="512"></div>
+    </div>
+    <div class="hint" style="margin-top:0;">Frame size should divide evenly into the canvas size, or the remainder won't be grouped into a frame.</div>
+    <div class="modal-actions">
+      <button class="btn" id="custom-cancel">Cancel</button>
+      <button class="btn primary" id="custom-confirm">Create</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* =====================================================================
+   1. GRID PRESETS & DEFAULT PALETTE
+   ===================================================================== */
+const PRESETS = {
+  single:        { width:16,  height:32,  frameWidth:16, frameHeight:32, type:'single' },
+  large:         { width:32,  height:32,  frameWidth:32, frameHeight:32, type:'single' },
+  portrait:      { width:64,  height:64,  frameWidth:64, frameHeight:64, type:'portrait' },
+  spriteSheet:   { width:64,  height:128, frameWidth:16, frameHeight:32, type:'spriteSheet' },
+  portraitSheet: { width:128, height:192, frameWidth:64, frameHeight:64, type:'portraitSheet' },
+};
+
+function makeDefaultPalette(){
+  const seed = {
+    1:{ name:'Skin',      hex:'#F5D5C0' },
+    2:{ name:'Hair',      hex:'#0A0A0A' },
+    3:{ name:'Cloak',     hex:'#1A1A1A' },
+    4:{ name:'Cloud',     hex:'#C41E3A' },
+    5:{ name:'White',     hex:'#E8E8E8' },
+    6:{ name:'Sharingan', hex:'#FF0000' },
+    7:{ name:'Pants',     hex:'#1E3A5F' },
+    8:{ name:'Sandals',   hex:'#8B4513' },
+  };
+  const p = {};
+  for(let i=1;i<=20;i++){
+    p[i] = seed[i] ? { name:seed[i].name, hex:seed[i].hex } : { name:'Color '+i, hex:'#888888' };
+  }
+  return p;
+}
+
+/* =====================================================================
+   2. STATE
+   ===================================================================== */
+const state = {
+  grid: { name:'Untitled NPC', type:'spriteSheet', width:64, height:128, frameWidth:16, frameHeight:32 },
+  pixels: new Uint8Array(64*128),
+  palette: makeDefaultPalette(),
+  frames: [],
+  tool: 'pencil',
+  activeColor: 1,
+  zoom: 4,
+  showGrid: true,
+  showNumbers: true,
+  showCompare: false,
+  selectedFrame: null,
+  clipboardFrame: null,
+  undoStack: [],
+  redoStack: [],
+  isDrawing: false,
+  spaceDown: false,
+  isPanning: false,
+  panStart: null,
+};
+
+/* =====================================================================
+   3. DOM REFERENCES
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+const canvas = $('main-canvas');
+const ctx = canvas.getContext('2d');
+const minimap = $('minimap-canvas');
+const mctx = minimap.getContext('2d');
+const viewport = $('canvas-viewport');
+const inner = $('canvas-inner');
+
+/* =====================================================================
+   4. UTILITIES
+   ===================================================================== */
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+function hexBrightness(hex){
+  const h = hex.replace('#','');
+  const r = parseInt(h.substring(0,2),16) || 0;
+  const g = parseInt(h.substring(2,4),16) || 0;
+  const b = parseInt(h.substring(4,6),16) || 0;
+  return (r*299 + g*587 + b*114) / 1000;
+}
+function colorForId(id){
+  const entry = state.palette[id];
+  return entry ? entry.hex : '#ff00ff';
+}
+function idx(x,y){ return y*state.grid.width + x; }
+function inBounds(x,y){ return x>=0 && y>=0 && x<state.grid.width && y<state.grid.height; }
+
+function sanitizeFilename(name){
+  return (name || 'template').trim().replace(/[^a-z0-9\-_]+/gi,'_').replace(/^_+|_+$/g,'') || 'template';
+}
+
+let toastTimer = null;
+function toast(msg, type){
+  const container = $('toast-container');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type==='err' ? ' err' : '');
+  el.textContent = msg;
+  container.appendChild(el);
+  requestAnimationFrame(()=> el.classList.add('show'));
+  setTimeout(()=>{
+    el.classList.remove('show');
+    setTimeout(()=> el.remove(), 220);
+  }, 2600);
+}
+
+/* =====================================================================
+   5. FRAME COMPUTATION
+   ===================================================================== */
+const DIR_LABELS = ['Down','Right','Up','Left'];
+const VARIANT_LABELS = ['Idle','Left','Right','Walk'];
+
+function computeFrames(){
+  const g = state.grid;
+  const cols = Math.max(1, Math.floor(g.width / g.frameWidth));
+  const rows = Math.max(1, Math.floor(g.height / g.frameHeight));
+  const frames = [];
+  let i = 0;
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      let label;
+      if(g.type === 'spriteSheet' && cols === 4 && rows === 4){
+        label = DIR_LABELS[r] + '-' + VARIANT_LABELS[c];
+      } else if(g.type === 'portraitSheet'){
+        label = 'Portrait ' + (i+1);
+      } else if(cols*rows === 1){
+        label = 'Full Image';
+      } else {
+        label = 'Frame ' + (i+1);
+      }
+      frames.push({ index:i, label, x:c*g.frameWidth, y:r*g.frameHeight, w:g.frameWidth, h:g.frameHeight });
+      i++;
+    }
+  }
+  state.frames = frames;
+}
+
+/* =====================================================================
+   6. UNDO / REDO
+   ===================================================================== */
+const MAX_HISTORY = 50;
+function pushUndo(){
+  state.undoStack.push(state.pixels.slice());
+  if(state.undoStack.length > MAX_HISTORY) state.undoStack.shift();
+  state.redoStack.length = 0;
+  updateHistoryButtons();
+}
+function undo(){
+  if(!state.undoStack.length) return toast('Nothing to undo');
+  state.redoStack.push(state.pixels.slice());
+  state.pixels = state.undoStack.pop();
+  updateHistoryButtons();
+  renderAll();
+}
+function redo(){
+  if(!state.redoStack.length) return toast('Nothing to redo');
+  state.undoStack.push(state.pixels.slice());
+  state.pixels = state.redoStack.pop();
+  updateHistoryButtons();
+  renderAll();
+}
+function updateHistoryButtons(){
+  $('btn-undo').disabled = state.undoStack.length === 0;
+  $('btn-redo').disabled = state.redoStack.length === 0;
+}
+
+/* =====================================================================
+   7. GRID / CANVAS LIFECYCLE
+   ===================================================================== */
+function newGrid(preset, opts){
+  const hasWork = state.pixels.some(v => v !== 0);
+  if(hasWork && !confirm('Start a new canvas? Unsaved pixel work will be lost.')) return;
+
+  const g = Object.assign({}, preset, opts || {});
+  state.grid.type = g.type;
+  state.grid.width = g.width;
+  state.grid.height = g.height;
+  state.grid.frameWidth = g.frameWidth;
+  state.grid.frameHeight = g.frameHeight;
+  state.pixels = new Uint8Array(g.width * g.height);
+  state.selectedFrame = null;
+  state.clipboardFrame = null;
+  state.undoStack = [];
+  state.redoStack = [];
+  state.zoom = clamp(Math.floor(560 / Math.max(g.width, g.height)) || 1, 1, 10);
+
+  computeFrames();
+  updateHistoryButtons();
+  syncZoomUI();
+  renderAll();
+  buildFrameManager();
+  updateInfoPanel();
+  toast('New ' + g.width + '×' + g.height + ' canvas created');
+}
+
+/* =====================================================================
+   8. RENDERING — MAIN CANVAS
+   ===================================================================== */
+let checkerPattern = null;
+function getCheckerPattern(){
+  if(checkerPattern) return checkerPattern;
+  const p = document.createElement('canvas');
+  p.width = 8; p.height = 8;
+  const pc = p.getContext('2d');
+  pc.fillStyle = '#2a2a2a'; pc.fillRect(0,0,8,8);
+  pc.fillStyle = '#333333';
+  pc.fillRect(0,0,4,4); pc.fillRect(4,4,4,4);
+  checkerPattern = ctx.createPattern(p, 'repeat');
+  return checkerPattern;
+}
+
+function renderAll(){
+  renderMainCanvas();
+  renderMinimap();
+  updateInfoPanel();
+}
+
+function renderMainCanvas(){
+  const g = state.grid, z = state.zoom;
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = g.width * z, cssH = g.height * z;
+
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.imageSmoothingEnabled = false;
+
+  // background checker (transparency indicator)
+  ctx.fillStyle = getCheckerPattern();
+  ctx.fillRect(0,0,cssW,cssH);
+
+  // pixels
+  for(let y=0;y<g.height;y++){
+    for(let x=0;x<g.width;x++){
+      const id = state.pixels[idx(x,y)];
+      if(id === 0) continue;
+      ctx.fillStyle = colorForId(id);
+      ctx.fillRect(x*z, y*z, z, z);
+    }
+  }
+
+  if(state.showGrid && z >= 3) drawGridLines(cssW, cssH, z);
+  drawFrameBorders(z);
+  if(state.showCompare) drawCompareOverlay(z);
+  if(state.showNumbers && z >= 5) drawNumbers(z);
+  if(state.selectedFrame !== null) drawIsolationDim(z);
+}
+
+function drawGridLines(cssW,cssH,z){
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for(let x=0;x<=state.grid.width;x++){
+    const px = Math.round(x*z) + 0.5;
+    ctx.moveTo(px,0); ctx.lineTo(px,cssH);
+  }
+  for(let y=0;y<=state.grid.height;y++){
+    const py = Math.round(y*z) + 0.5;
+    ctx.moveTo(0,py); ctx.lineTo(cssW,py);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFrameBorders(z){
+  if(state.frames.length <= 1) return;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(224,166,60,0.85)';
+  ctx.lineWidth = 2;
+  state.frames.forEach(f=>{
+    ctx.strokeRect(f.x*z+1, f.y*z+1, f.w*z-2, f.h*z-2);
+  });
+  ctx.restore();
+}
+
+function drawNumbers(z){
+  ctx.save();
+  const fontSize = clamp(Math.round(z*0.62), 6, 8);
+  ctx.font = fontSize + 'px ui-monospace, Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for(let y=0;y<state.grid.height;y++){
+    for(let x=0;x<state.grid.width;x++){
+      const id = state.pixels[idx(x,y)];
+      if(id === 0) continue;
+      const bright = hexBrightness(colorForId(id));
+      ctx.fillStyle = bright > 150 ? '#000000' : '#ffffff';
+      ctx.globalAlpha = 0.85;
+      ctx.fillText(String(id), x*z + z/2, y*z + z/2 + 0.5);
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+// Approximate reference guide for common Stardew silhouette proportions.
+// This is a helper guideline only, not an exact game asset measurement.
+function drawCompareOverlay(z){
+  ctx.save();
+  ctx.strokeStyle = 'rgba(90,200,220,0.75)';
+  ctx.setLineDash([4,3]);
+  ctx.lineWidth = 1;
+  const frames = state.frames.length ? state.frames : [{x:0,y:0,w:state.grid.width,h:state.grid.height}];
+  frames.forEach(f=>{
+    const fx = f.x*z, fy = f.y*z, fw = f.w*z, fh = f.h*z;
+    if(f.h === 32 || (f.w===16 && f.h===32)){
+      // character frame guide: head / body / feet bands + centerline
+      const headLine = fy + fh*0.28;
+      const waistLine = fy + fh*0.78;
+      ctx.beginPath();
+      ctx.moveTo(fx,headLine); ctx.lineTo(fx+fw,headLine);
+      ctx.moveTo(fx,waistLine); ctx.lineTo(fx+fw,waistLine);
+      ctx.moveTo(fx+fw/2,fy); ctx.lineTo(fx+fw/2,fy+fh);
+      ctx.stroke();
+    } else {
+      // portrait guide: rule-of-thirds + center cross
+      ctx.beginPath();
+      for(const frac of [1/3, 2/3]){
+        ctx.moveTo(fx, fy+fh*frac); ctx.lineTo(fx+fw, fy+fh*frac);
+        ctx.moveTo(fx+fw*frac, fy); ctx.lineTo(fx+fw*frac, fy+fh);
+      }
+      ctx.stroke();
+    }
+  });
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function drawIsolationDim(z){
+  const sel = state.frames[state.selectedFrame];
+  if(!sel) return;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  state.frames.forEach(f=>{
+    if(f.index === sel.index) return;
+    ctx.fillRect(f.x*z, f.y*z, f.w*z, f.h*z);
+  });
+  ctx.strokeStyle = '#e0a63c';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(sel.x*z+1, sel.y*z+1, sel.w*z-2, sel.h*z-2);
+  ctx.restore();
+}
+
+/* =====================================================================
+   9. MINIMAP
+   ===================================================================== */
+function renderMinimap(){
+  const g = state.grid;
+  const maxDim = 140;
+  const scale = Math.min(maxDim/g.width, maxDim/g.height);
+  const w = Math.max(1, Math.round(g.width*scale));
+  const h = Math.max(1, Math.round(g.height*scale));
+  minimap.width = w; minimap.height = h;
+  minimap.style.width = w+'px'; minimap.style.height = h+'px';
+  mctx.imageSmoothingEnabled = false;
+  mctx.fillStyle = '#141414';
+  mctx.fillRect(0,0,w,h);
+  for(let y=0;y<g.height;y++){
+    for(let x=0;x<g.width;x++){
+      const id = state.pixels[idx(x,y)];
+      if(id===0) continue;
+      mctx.fillStyle = colorForId(id);
+      mctx.fillRect(Math.floor(x*scale), Math.floor(y*scale), Math.ceil(scale), Math.ceil(scale));
+    }
+  }
+  // viewport rectangle
+  const vpW = viewport.clientWidth, vpH = viewport.clientHeight;
+  const contentW = g.width*state.zoom + 96, contentH = g.height*state.zoom + 96;
+  const rx = (viewport.scrollLeft / contentW) * w;
+  const ry = (viewport.scrollTop / contentH) * h;
+  const rw = Math.min(w, (vpW/contentW) * w);
+  const rh = Math.min(h, (vpH/contentH) * h);
+  mctx.strokeStyle = 'rgba(224,166,60,0.9)';
+  mctx.lineWidth = 1;
+  mctx.strokeRect(rx+0.5, ry+0.5, Math.max(1,rw-1), Math.max(1,rh-1));
+}
+
+minimap.addEventListener('click', (e)=>{
+  const rect = minimap.getBoundingClientRect();
+  const fx = (e.clientX - rect.left) / rect.width;
+  const fy = (e.clientY - rect.top) / rect.height;
+  const contentW = state.grid.width*state.zoom + 96, contentH = state.grid.height*state.zoom + 96;
+  viewport.scrollLeft = fx*contentW - viewport.clientWidth/2;
+  viewport.scrollTop = fy*contentH - viewport.clientHeight/2;
+  renderMinimap();
+});
+
+/* =====================================================================
+   10. INFO PANEL
+   ===================================================================== */
+function updateInfoPanel(){
+  const g = state.grid;
+  $('info-type').textContent = g.type;
+  $('info-size').textContent = g.width + '×' + g.height;
+  $('info-frame').textContent = g.frameWidth + '×' + g.frameHeight;
+  $('info-framecount').textContent = state.frames.length;
+  const colored = state.pixels.reduce((n,v)=> v!==0 ? n+1 : n, 0);
+  $('info-colored').textContent = colored + ' / ' + state.pixels.length;
+
+  const name = sanitizeFilename($('name-input').value || g.name);
+  let path;
+  if(g.type === 'portrait' || g.type === 'portraitSheet'){
+    path = 'Portraits/' + name;
+  } else {
+    path = 'Characters/' + name;
+  }
+  $('cp-path').textContent = path + '  (Content Patcher "EditImage" target)';
+}
+
+/* =====================================================================
+   11. PALETTE PANEL
+   ===================================================================== */
+function buildPalettePanel(){
+  const list = $('palette-list');
+  list.innerHTML = '';
+
+  // eraser row
+  const eraserRow = document.createElement('div');
+  eraserRow.className = 'palette-row' + (state.activeColor === 0 ? ' active' : '');
+  eraserRow.dataset.id = '0';
+  eraserRow.innerHTML =
+    '<span class="palette-id">—</span>' +
+    '<span class="swatch eraser"></span>' +
+    '<span class="palette-name" style="cursor:default;">Eraser</span>';
+  eraserRow.addEventListener('click', ()=> setActiveColor(0));
+  list.appendChild(eraserRow);
+
+  for(let i=1;i<=20;i++){
+    const entry = state.palette[i];
+    const row = document.createElement('div');
+    row.className = 'palette-row' + (state.activeColor === i ? ' active' : '');
+    row.dataset.id = String(i);
+
+    const idEl = document.createElement('span');
+    idEl.className = 'palette-id'; idEl.textContent = i;
+
+    const colorInput = document.createElement('input');
+    colorInput.type = 'color'; colorInput.className = 'swatch'; colorInput.value = entry.hex;
+
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text'; nameInput.className = 'palette-name'; nameInput.value = entry.name;
+
+    const hexInput = document.createElement('input');
+    hexInput.type = 'text'; hexInput.className = 'palette-hex'; hexInput.value = entry.hex.toUpperCase();
+
+    const applyBtn = document.createElement('button');
+    applyBtn.className = 'palette-apply'; applyBtn.title = 'Apply to grid'; applyBtn.textContent = '✓';
+
+    colorInput.addEventListener('input', ()=>{
+      entry.hex = colorInput.value;
+      hexInput.value = entry.hex.toUpperCase();
+      renderAll();
+    });
+    colorInput.addEventListener('click', (e)=> e.stopPropagation());
+
+    hexInput.addEventListener('change', ()=>{
+      let v = hexInput.value.trim();
+      if(!v.startsWith('#')) v = '#'+v;
+      if(/^#[0-9a-fA-F]{6}$/.test(v)){
+        entry.hex = v; colorInput.value = v; hexInput.value = v.toUpperCase();
+        renderAll();
+      } else {
+        toast('Invalid hex color', 'err');
+        hexInput.value = entry.hex.toUpperCase();
+      }
+    });
+    hexInput.addEventListener('click', (e)=> e.stopPropagation());
+
+    nameInput.addEventListener('change', ()=>{ entry.name = nameInput.value || ('Color '+i); });
+    nameInput.addEventListener('click', (e)=> e.stopPropagation());
+
+    applyBtn.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      renderAll();
+      toast('Applied "'+entry.name+'" to grid');
+    });
+
+    row.appendChild(idEl);
+    row.appendChild(colorInput);
+    row.appendChild(nameInput);
+    row.appendChild(hexInput);
+    row.appendChild(applyBtn);
+    row.addEventListener('click', ()=> setActiveColor(i));
+    list.appendChild(row);
+  }
+}
+
+function setActiveColor(id){
+  state.activeColor = id;
+  document.querySelectorAll('.palette-row').forEach(r=>{
+    r.classList.toggle('active', Number(r.dataset.id) === id);
+  });
+  const label = id === 0 ? 'Eraser' : ('#'+id+' '+state.palette[id].name);
+  $('active-color-label').textContent = '— Color: ' + label;
+}
+
+/* =====================================================================
+   12. FRAME MANAGER PANEL
+   ===================================================================== */
+function buildFrameManager(){
+  const body = $('frame-manager-body');
+  body.innerHTML = '';
+
+  if(state.frames.length <= 1){
+    body.innerHTML = '<div class="no-frames">This canvas is a single image — no frame grid to manage.</div>';
+    return;
+  }
+
+  const grid = document.createElement('div');
+  grid.className = 'frame-grid';
+
+  state.frames.forEach(f=>{
+    const thumb = document.createElement('div');
+    thumb.className = 'frame-thumb' + (state.selectedFrame === f.index ? ' selected' : '');
+    thumb.dataset.index = f.index;
+
+    const tc = document.createElement('canvas');
+    const scale = Math.max(1, Math.floor(64 / Math.max(f.w,f.h)));
+    tc.width = f.w*scale; tc.height = f.h*scale;
+    thumb.appendChild(tc);
+
+    const label = document.createElement('div');
+    label.className = 'fl'; label.textContent = f.label;
+    thumb.appendChild(label);
+
+    thumb.addEventListener('click', ()=>{
+      state.selectedFrame = (state.selectedFrame === f.index) ? null : f.index;
+      buildFrameManager();
+      renderAll();
+      if(state.selectedFrame !== null) scrollToFrame(f);
+    });
+
+    grid.appendChild(thumb);
+    drawFrameThumb(tc, f, scale);
+  });
+
+  body.appendChild(grid);
+
+  const actions = document.createElement('div');
+  actions.className = 'frame-actions';
+  actions.innerHTML =
+    '<button class="btn small" id="btn-copy-frame">Copy Frame</button>' +
+    '<button class="btn small" id="btn-paste-frame">Paste Frame</button>' +
+    '<button class="btn small" id="btn-mirror-frame">Mirror Horizontal</button>' +
+    '<button class="btn small" id="btn-deselect-frame">Show All</button>';
+  body.appendChild(actions);
+
+  $('btn-copy-frame').addEventListener('click', copySelectedFrame);
+  $('btn-paste-frame').addEventListener('click', pasteIntoSelectedFrame);
+  $('btn-mirror-frame').addEventListener('click', mirrorSelectedFrame);
+  $('btn-deselect-frame').addEventListener('click', ()=>{
+    state.selectedFrame = null; buildFrameManager(); renderAll();
+  });
+}
+
+function drawFrameThumb(tc, f, scale){
+  const tctx = tc.getContext('2d');
+  tctx.imageSmoothingEnabled = false;
+  tctx.fillStyle = '#141414'; tctx.fillRect(0,0,tc.width,tc.height);
+  for(let y=0;y<f.h;y++){
+    for(let x=0;x<f.w;x++){
+      const id = state.pixels[idx(f.x+x, f.y+y)];
+      if(id===0) continue;
+      tctx.fillStyle = colorForId(id);
+      tctx.fillRect(x*scale, y*scale, scale, scale);
+    }
+  }
+}
+
+function scrollToFrame(f){
+  const z = state.zoom;
+  const targetX = f.x*z + (f.w*z)/2 - viewport.clientWidth/2 + 48;
+  const targetY = f.y*z + (f.h*z)/2 - viewport.clientHeight/2 + 48;
+  viewport.scrollTo({ left: Math.max(0,targetX), top: Math.max(0,targetY), behavior:'smooth' });
+}
+
+function copySelectedFrame(){
+  if(state.selectedFrame === null) return toast('Select a frame first', 'err');
+  const f = state.frames[state.selectedFrame];
+  const data = new Uint8Array(f.w*f.h);
+  for(let y=0;y<f.h;y++) for(let x=0;x<f.w;x++) data[y*f.w+x] = state.pixels[idx(f.x+x,f.y+y)];
+  state.clipboardFrame = { w:f.w, h:f.h, data };
+  toast('Copied frame "'+f.label+'"');
+}
+
+function pasteIntoSelectedFrame(){
+  if(state.selectedFrame === null) return toast('Select a frame first', 'err');
+  if(!state.clipboardFrame) return toast('Nothing copied yet', 'err');
+  const f = state.frames[state.selectedFrame];
+  const c = state.clipboardFrame;
+  if(c.w !== f.w || c.h !== f.h) return toast('Clipboard frame size does not match', 'err');
+  pushUndo();
+  for(let y=0;y<f.h;y++) for(let x=0;x<f.w;x++) state.pixels[idx(f.x+x,f.y+y)] = c.data[y*f.w+x];
+  renderAll(); buildFrameManager();
+  toast('Pasted into "'+f.label+'"');
+}
+
+function mirrorSelectedFrame(){
+  if(state.selectedFrame === null) return toast('Select a frame first', 'err');
+  const f = state.frames[state.selectedFrame];
+  pushUndo();
+  for(let y=0;y<f.h;y++){
+    const row = [];
+    for(let x=0;x<f.w;x++) row.push(state.pixels[idx(f.x+x,f.y+y)]);
+    row.reverse();
+    for(let x=0;x<f.w;x++) state.pixels[idx(f.x+x,f.y+y)] = row[x];
+  }
+  renderAll(); buildFrameManager();
+  toast('Mirrored "'+f.label+'"');
+}
+
+/* =====================================================================
+   13. DRAWING TOOLS
+   ===================================================================== */
+function cellFromEvent(e){
+  const rect = canvas.getBoundingClientRect();
+  const cx = (e.clientX - rect.left) / state.zoom;
+  const cy = (e.clientY - rect.top) / state.zoom;
+  return { x: Math.floor(cx), y: Math.floor(cy) };
+}
+
+function cellAllowed(x,y){
+  if(!inBounds(x,y)) return false;
+  if(state.selectedFrame === null) return true;
+  const f = state.frames[state.selectedFrame];
+  return x>=f.x && x<f.x+f.w && y>=f.y && y<f.y+f.h;
+}
+
+function paintCell(x,y){
+  if(!cellAllowed(x,y)) return;
+  state.pixels[idx(x,y)] = state.activeColor;
+}
+
+function floodFill(sx,sy,newId){
+  if(!cellAllowed(sx,sy)) return;
+  const targetId = state.pixels[idx(sx,sy)];
+  if(targetId === newId) return;
+  const stack = [[sx,sy]];
+  const seen = new Uint8Array(state.pixels.length);
+  while(stack.length){
+    const [x,y] = stack.pop();
+    if(!cellAllowed(x,y)) continue;
+    const i = idx(x,y);
+    if(seen[i]) continue;
+    if(state.pixels[i] !== targetId) continue;
+    seen[i] = 1;
+    state.pixels[i] = newId;
+    stack.push([x+1,y]); stack.push([x-1,y]); stack.push([x,y+1]); stack.push([x,y-1]);
+  }
+}
+
+canvas.addEventListener('mousedown', (e)=>{
+  if(state.spaceDown) return; // panning handled by viewport
+  if(e.button !== 0) return;
+  const { x, y } = cellFromEvent(e);
+  if(!cellAllowed(x,y)) return;
+
+  if(state.tool === 'pencil'){
+    pushUndo();
+    state.isDrawing = true;
+    paintCell(x,y);
+    renderAll();
+  } else if(state.tool === 'bucket'){
+    pushUndo();
+    floodFill(x,y,state.activeColor);
+    renderAll();
+  } else if(state.tool === 'eyedropper'){
+    const id = state.pixels[idx(x,y)];
+    setActiveColor(id);
+    setTool('pencil');
+    toast('Picked color ' + (id===0?'Eraser':('#'+id)));
+  }
+  if(state.selectedFrame !== null) buildFrameManagerThumbLive();
+});
+
+window.addEventListener('mousemove', (e)=>{
+  if(!state.isDrawing || state.tool !== 'pencil') return;
+  const { x, y } = cellFromEvent(e);
+  if(!cellAllowed(x,y)) return;
+  paintCell(x,y);
+  renderMainCanvas();
+  renderMinimap();
+});
+
+window.addEventListener('mouseup', ()=>{
+  if(state.isDrawing){
+    state.isDrawing = false;
+    buildFrameManagerThumbLive();
+    updateInfoPanel();
+  }
+});
+
+function buildFrameManagerThumbLive(){
+  // lightweight refresh of thumbnails without rebuilding click handlers each stroke-move
+  if(state.frames.length > 1) buildFrameManager();
+}
+
+/* pan with space+drag */
+viewport.addEventListener('mousedown', (e)=>{
+  if(!state.spaceDown) return;
+  state.isPanning = true;
+  state.panStart = { x:e.clientX, y:e.clientY, sl:viewport.scrollLeft, st:viewport.scrollTop };
+  viewport.classList.add('panning');
+});
+window.addEventListener('mousemove', (e)=>{
+  if(!state.isPanning) return;
+  const dx = e.clientX - state.panStart.x;
+  const dy = e.clientY - state.panStart.y;
+  viewport.scrollLeft = state.panStart.sl - dx;
+  viewport.scrollTop = state.panStart.st - dy;
+  renderMinimap();
+});
+window.addEventListener('mouseup', ()=>{
+  state.isPanning = false;
+  viewport.classList.remove('panning');
+});
+viewport.addEventListener('scroll', renderMinimap);
+
+/* ctrl+wheel to zoom, centered roughly on cursor */
+viewport.addEventListener('wheel', (e)=>{
+  if(!(e.ctrlKey || e.metaKey)) return;
+  e.preventDefault();
+  const rect = viewport.getBoundingClientRect();
+  const cursorX = e.clientX - rect.left + viewport.scrollLeft;
+  const cursorY = e.clientY - rect.top + viewport.scrollTop;
+  const beforeZoom = state.zoom;
+  const dir = e.deltaY > 0 ? -1 : 1;
+  setZoom(clamp(state.zoom + dir, 1, 10), { cursorX, cursorY, beforeZoom, rect, clientX:e.clientX, clientY:e.clientY });
+}, { passive:false });
+
+function setZoom(z, anchor){
+  if(z === state.zoom) return;
+  const oldZoom = state.zoom;
+  state.zoom = z;
+  syncZoomUI();
+  renderMainCanvas();
+  if(anchor){
+    const ratio = z / oldZoom;
+    viewport.scrollLeft = anchor.cursorX*ratio - (anchor.clientX - anchor.rect.left);
+    viewport.scrollTop = anchor.cursorY*ratio - (anchor.clientY - anchor.rect.top);
+  }
+  renderMinimap();
+}
+function syncZoomUI(){
+  $('zoom-slider').value = state.zoom;
+  $('zoom-value').textContent = state.zoom + '×';
+}
+
+/* =====================================================================
+   14. TOOL / TOGGLE UI WIRING
+   ===================================================================== */
+function setTool(tool){
+  state.tool = tool;
+  document.querySelectorAll('.tool-btn').forEach(b=> b.classList.toggle('active', b.dataset.tool === tool));
+  const names = { pencil:'Pencil', bucket:'Bucket Fill', eyedropper:'Eyedropper' };
+  $('active-tool-label').textContent = 'Tool: ' + names[tool];
+}
+document.querySelectorAll('.tool-btn').forEach(b=>{
+  b.addEventListener('click', ()=> setTool(b.dataset.tool));
+});
+
+$('toggle-grid').addEventListener('change', (e)=>{
+  state.showGrid = e.target.checked;
+  $('toggle-grid-wrap').classList.toggle('active', state.showGrid);
+  renderMainCanvas();
+});
+$('toggle-numbers').addEventListener('change', (e)=>{
+  state.showNumbers = e.target.checked;
+  $('toggle-numbers-wrap').classList.toggle('active', state.showNumbers);
+  renderMainCanvas();
+});
+$('toggle-compare').addEventListener('change', (e)=>{
+  state.showCompare = e.target.checked;
+  $('toggle-compare-wrap').classList.toggle('active', state.showCompare);
+  renderMainCanvas();
+});
+
+$('zoom-slider').addEventListener('input', (e)=> setZoom(Number(e.target.value)));
+$('zoom-in').addEventListener('click', ()=> setZoom(clamp(state.zoom+1,1,10)));
+$('zoom-out').addEventListener('click', ()=> setZoom(clamp(state.zoom-1,1,10)));
+
+$('btn-undo').addEventListener('click', undo);
+$('btn-redo').addEventListener('click', redo);
+
+$('name-input').addEventListener('input', ()=>{
+  state.grid.name = $('name-input').value || 'Untitled';
+  updateInfoPanel();
+});
+
+/* =====================================================================
+   15. PRESET / NEW CANVAS BUTTONS
+   ===================================================================== */
+$('btn-new-sheet').addEventListener('click', ()=> newGrid(PRESETS.spriteSheet));
+$('btn-new-portrait').addEventListener('click', ()=> newGrid(PRESETS.portrait));
+$('btn-new-portrait-sheet').addEventListener('click', ()=> newGrid(PRESETS.portraitSheet));
+
+$('more-sizes').addEventListener('change', (e)=>{
+  const v = e.target.value;
+  if(v === 'single') newGrid(PRESETS.single);
+  else if(v === 'large') newGrid(PRESETS.large);
+  else if(v === 'custom') openCustomModal();
+  e.target.value = '';
+});
+
+function openCustomModal(){ $('custom-modal').classList.add('open'); }
+function closeCustomModal(){ $('custom-modal').classList.remove('open'); }
+$('custom-cancel').addEventListener('click', closeCustomModal);
+$('custom-confirm').addEventListener('click', ()=>{
+  const w = clamp(parseInt($('custom-w').value,10) || 16, 1, 512);
+  const h = clamp(parseInt($('custom-h').value,10) || 16, 1, 512);
+  const fw = clamp(parseInt($('custom-fw').value,10) || w, 1, w);
+  const fh = clamp(parseInt($('custom-fh').value,10) || h, 1, h);
+  if(w % fw !== 0 || h % fh !== 0){
+    toast('Frame size does not divide evenly — extra pixels will sit outside any frame', 'err');
+  }
+  newGrid({ type:'custom', width:w, height:h, frameWidth:fw, frameHeight:fh });
+  closeCustomModal();
+});
+
+/* =====================================================================
+   16. IMPORT / EXPORT
+   ===================================================================== */
+function openImportModal(){ $('import-modal').classList.add('open'); }
+function closeImportModal(){ $('import-modal').classList.remove('open'); $('import-textarea').value=''; $('import-file').value=''; }
+$('btn-import').addEventListener('click', openImportModal);
+$('import-cancel').addEventListener('click', closeImportModal);
+
+$('import-file').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => { $('import-textarea').value = reader.result; };
+  reader.readAsText(file);
+});
+
+$('import-confirm').addEventListener('click', ()=>{
+  const raw = $('import-textarea').value.trim();
+  if(!raw) return toast('Paste or upload JSON first', 'err');
+  let data;
+  try{ data = JSON.parse(raw); }
+  catch(err){ return toast('Could not parse JSON: ' + err.message, 'err'); }
+
+  if(!data.metadata || !Array.isArray(data.pixels)){
+    return toast('JSON is missing "metadata" or "pixels"', 'err');
+  }
+  const m = data.metadata;
+  const w = parseInt(m.width,10), h = parseInt(m.height,10);
+  if(!w || !h){ return toast('metadata.width / metadata.height are required', 'err'); }
+  const fw = parseInt(m.frameWidth,10) || w;
+  const fh = parseInt(m.frameHeight,10) || h;
+
+  state.grid = {
+    name: m.name || 'Imported',
+    type: m.type || 'custom',
+    width: w, height: h, frameWidth: fw, frameHeight: fh,
+  };
+  state.pixels = new Uint8Array(w*h);
+  let outOfBounds = 0;
+  data.pixels.forEach(p=>{
+    const x = p.x, y = p.y, id = Number(p.colorId) || 0;
+    if(x>=0 && y>=0 && x<w && y<h){ state.pixels[idx(x,y)] = id; }
+    else outOfBounds++;
+  });
+
+  if(data.palette && typeof data.palette === 'object'){
+    const fresh = makeDefaultPalette();
+    Object.keys(data.palette).forEach(k=>{
+      const n = Number(k);
+      if(n>=1 && n<=20 && data.palette[k]){
+        fresh[n] = {
+          name: data.palette[k].name || fresh[n].name,
+          hex: /^#[0-9a-fA-F]{6}$/.test(data.palette[k].hex||'') ? data.palette[k].hex : fresh[n].hex,
+        };
+      }
+    });
+    state.palette = fresh;
+  }
+
+  state.selectedFrame = null;
+  state.clipboardFrame = null;
+  state.undoStack = [];
+  state.redoStack = [];
+  state.zoom = clamp(Math.floor(560 / Math.max(w,h)) || 1, 1, 10);
+
+  computeFrames();
+  updateHistoryButtons();
+  syncZoomUI();
+  $('name-input').value = state.grid.name;
+  buildPalettePanel();
+  setActiveColor(1);
+  buildFrameManager();
+  renderAll();
+  closeImportModal();
+  toast('Imported "' + state.grid.name + '"' + (outOfBounds ? (' — '+outOfBounds+' pixels out of bounds were skipped') : ''));
+});
+
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=> URL.revokeObjectURL(url), 1000);
+}
+
+function exportJSON(){
+  const g = state.grid;
+  const pixels = [];
+  for(let y=0;y<g.height;y++){
+    for(let x=0;x<g.width;x++){
+      pixels.push({ x, y, colorId: state.pixels[idx(x,y)] });
+    }
+  }
+  const palette = {};
+  for(let i=1;i<=20;i++) palette[i] = { name: state.palette[i].name, hex: state.palette[i].hex };
+
+  const out = {
+    metadata: {
+      name: $('name-input').value || g.name,
+      type: g.type,
+      width: g.width, height: g.height,
+      frameWidth: g.frameWidth, frameHeight: g.frameHeight,
+    },
+    pixels, palette,
+  };
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type:'application/json' });
+  downloadBlob(blob, sanitizeFilename($('name-input').value) + '.json');
+  toast('Exported JSON');
+}
+$('btn-export-json').addEventListener('click', exportJSON);
+$('btn-export-json-2').addEventListener('click', exportJSON);
+
+function exportPNG(filenameSuffix){
+  const g = state.grid;
+  const off = document.createElement('canvas');
+  off.width = g.width; off.height = g.height;
+  const octx = off.getContext('2d');
+  octx.imageSmoothingEnabled = false;
+  for(let y=0;y<g.height;y++){
+    for(let x=0;x<g.width;x++){
+      const id = state.pixels[idx(x,y)];
+      if(id===0) continue;
+      octx.fillStyle = colorForId(id);
+      octx.fillRect(x,y,1,1);
+    }
+  }
+  off.toBlob((blob)=>{
+    downloadBlob(blob, sanitizeFilename($('name-input').value) + (filenameSuffix||'') + '.png');
+    toast('Exported PNG (' + g.width + '×' + g.height + ', 1:1 pixels)');
+  }, 'image/png');
+}
+$('btn-export-png').addEventListener('click', ()=> exportPNG());
+$('btn-export-sheet').addEventListener('click', ()=> exportPNG('_spritesheet'));
+
+$('btn-validate').addEventListener('click', ()=>{
+  const g = state.grid;
+  const results = [];
+  const knownSizes = ['16x32','32x32','64x64','64x128','128x192'];
+  const sizeKey = g.width+'x'+g.height;
+  if(knownSizes.includes(sizeKey)){
+    results.push({ ok:true, msg:'Canvas size '+sizeKey+' matches a standard Stardew asset size.' });
+  } else {
+    results.push({ ok:false, msg:'Canvas size '+sizeKey+' is non-standard. Double check the SourceRect / Size you set in your Content Patcher content.json.' });
+  }
+  if(g.type === 'spriteSheet' && (g.frameWidth !== 16 || g.frameHeight !== 32)){
+    results.push({ ok:false, msg:'Sprite sheet frames are '+g.frameWidth+'×'+g.frameHeight+', not the usual 16×32 per-frame size.' });
+  } else if(g.type === 'spriteSheet'){
+    results.push({ ok:true, msg:'Frame size 16×32 matches the standard NPC walk-frame size.' });
+  }
+  const empty = state.pixels.reduce((n,v)=> v===0 ? n+1 : n, 0);
+  if(empty === 0){
+    results.push({ ok:true, msg:'Every pixel is colored — no transparent gaps.' });
+  } else {
+    results.push({ ok:false, msg: empty + ' pixel(s) are still uncolored (transparent). Confirm that\u2019s intentional before publishing.' });
+  }
+  if(state.frames.length && (g.width % g.frameWidth !== 0 || g.height % g.frameHeight !== 0)){
+    results.push({ ok:false, msg:'Canvas size is not an exact multiple of the frame size — some pixels sit outside any frame.' });
+  }
+
+  const list = document.createElement('ul');
+  list.className = 'warn-list';
+  results.forEach(r=>{
+    const li = document.createElement('li');
+    li.className = r.ok ? 'ok' : 'bad';
+    li.textContent = (r.ok ? '✓ ' : '⚠ ') + r.msg;
+    list.appendChild(li);
+  });
+  const box = $('validate-results');
+  box.innerHTML = '';
+  box.appendChild(list);
+  toast('Validation complete');
+});
+
+/* =====================================================================
+   17. KEYBOARD SHORTCUTS
+   ===================================================================== */
+window.addEventListener('keydown', (e)=>{
+  const tag = document.activeElement && document.activeElement.tagName;
+  const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+  if(e.code === 'Space' && !typing){
+    state.spaceDown = true;
+    viewport.classList.add('space-down');
+    e.preventDefault();
+    return;
+  }
+  if(typing) return;
+
+  const key = e.key.toLowerCase();
+  if((e.ctrlKey || e.metaKey) && key === 'z' && !e.shiftKey){ e.preventDefault(); undo(); return; }
+  if((e.ctrlKey || e.metaKey) && (key === 'y' || (key==='z' && e.shiftKey))){ e.preventDefault(); redo(); return; }
+  if(key === 'p'){ setTool('pencil'); }
+  else if(key === 'b'){ setTool('bucket'); }
+  else if(key === 'e'){ setTool('eyedropper'); }
+  else if(key === 'escape'){ state.selectedFrame = null; buildFrameManager(); renderMainCanvas(); }
+  else if(key === '+' || key === '='){ setZoom(clamp(state.zoom+1,1,10)); }
+  else if(key === '-'){ setZoom(clamp(state.zoom-1,1,10)); }
+});
+window.addEventListener('keyup', (e)=>{
+  if(e.code === 'Space'){
+    state.spaceDown = false;
+    viewport.classList.remove('space-down');
+  }
+});
+window.addEventListener('blur', ()=>{
+  state.spaceDown = false;
+  viewport.classList.remove('space-down');
+});
+
+/* =====================================================================
+   18. INIT
+   ===================================================================== */
+function init(){
+  computeFrames();
+  buildPalettePanel();
+  setActiveColor(1);
+  setTool('pencil');
+  syncZoomUI();
+  updateHistoryButtons();
+  buildFrameManager();
+  renderAll();
+  window.addEventListener('resize', renderMinimap);
+}
+init();
+
+})();
+</script>
+</body>
+</html>
